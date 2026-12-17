@@ -8,6 +8,7 @@ Version 0.1 · 17 December 2026 · Draft for owner review
 - **Path.** Build the first version as a claude.ai artifact (a web page using three.js) on top of a platform-neutral content package (GLB + USDZ + JSON manifest). Port to a native iOS app later. The port rewrites only the viewer.
 - **First taxon.** *Deinonychus antirrhopus*.
 - **Main constraint.** No Mac. Phases 0–5 need none. Phase 6 (native app) needs Mac access or a macOS CI runner.
+- **Data finding.** MorphoSource and Sketchfab have no openly licensed scan of an identified *Deinonychus* specimen (checked 17 Dec 2026). Unless a museum shares data, most of the skeleton will be modeled from published figures and measurements. Data requests to the holding museums therefore start in Phase 0.
 - **Tested during planning.** The content pipeline ran end to end in Claude Code's Linux cloud environment: Blender 5.3.1 headless → GLB and Y-up USDZ → USD validation → compression → three.js load ([§10](#10-planning-validation-log)). The script is in [`pipeline/smoke_test.sh`](pipeline/smoke_test.sh).
 
 ## 1. Decisions
@@ -25,7 +26,7 @@ Version 0.1 · 17 December 2026 · Draft for owner review
 
 Assumptions to confirm:
 
-- **A1.** "Astra" means OpenAI's GPT-6 Astra, which operates Blender ([Axios](https://www.axios.com/2026/09/03/openai-astra-gpt-6-agi-brockman), [Cryptobriefing](https://cryptobriefing.com/openai-astra-3d-modeling-unreal-engine/)). Rendair's Astra is an architecture tool ([Rendair](https://rendair.ai/ai-models/astra)). Only [§6.5](#65-detailed-restoration-with-astra) depends on this.
+- **A1.** "Astra" means OpenAI's GPT-6 Astra, which operates Blender ([Axios](https://www.axios.com/2026/09/03/openai-astra-gpt-6-agi-brockman), [Cryptobriefing](https://cryptobriefing.com/openai-astra-3d-modeling-unreal-engine/)). Rendair's Astra is an architecture tool ([Rendair](https://rendair.ai/ai-models/astra)). Only [Phase 5b](#phase-5b-detailed-restoration-with-astra) depends on this.
 - **A2.** The native app targets iPhone first, minimum iOS 18, which RealityKit's `RealityView` requires ([Apple](https://developer.apple.com/documentation/realitykit/realityview)).
 - **A3.** AR (a life-size skeleton placed in a room) belongs to the native app. Artifact pages cannot use the camera.
 - **A4.** The project moves to a new private repository ([§3](#3-architecture)). This repository (`jaden-locke/jaden-locke`) is your public GitHub profile repository.
@@ -38,7 +39,7 @@ Assumptions to confirm:
 | Claude Code cloud sessions run on Linux. | Blender (bpy), USD tools, glTF tools and headless Chromium all work here. Xcode and the iOS Simulator do not. | Tested, [§10](#10-planning-validation-log) |
 | Artifact sandbox: scripts only from approved CDNs or the artifact's own files; `fetch` to other hosts blocked; camera, motion sensors and downloads refused; each file ≤ 32 MiB, each publish ≤ 64 MiB and 256 files; storage is per viewer and per device. | Models ship inside the artifact. No AR, no user downloads, no remote model hosting. File sizes are budgeted. | claude.ai artifact hosting rules, checked 17 Dec 2026 |
 | Each scan has its own license and use agreement. | A per-file license register. No redistribution beyond what each license allows. Raw scans stay out of public repositories. | [MorphoSource use agreement](https://duke.atlassian.net/wiki/spaces/MD/pages/35422298/MorphoSource+Download+Use+Agreement), [MorphoSource licensing](https://duke.atlassian.net/wiki/spaces/MD/pages/35422328/Copyright+and+Licensing) |
-| This cloud environment currently blocks the MorphoSource and Sketchfab APIs. | Phase 2 needs those hosts allowed, or you download the files on another device. | Network refusal, 17 Dec 2026 |
+| No openly licensed 3D scan of an identified *Deinonychus* specimen was found. | Most elements will be `sculpted`; museum data requests start early; confidence labels stay honest. | Database check, [§6 Phase 2](#phase-2-source-data) |
 
 ## 3. Architecture
 
@@ -112,7 +113,7 @@ Private because raw scans and some derivatives may not be redistributable, and a
 |---|---|---|
 | Owner | You | Decisions; account sign-ups; downloads that need a login or agreement; checks on your iPhone; Astra sessions; sharing the artifact |
 | Builder | Claude Code | Literature synthesis with citations; pipeline scripts; Blender automation; viewer code; manifest; automated tests; later Swift code and CI |
-| Restoration modeler | Astra, run by you | Detailed restoration in Blender from the brief in [§6.5](#65-detailed-restoration-with-astra) |
+| Restoration modeler | Astra, run by you | Detailed restoration in Blender from the brief in [Phase 5b](#phase-5b-detailed-restoration-with-astra) |
 | Reviewer (recommended) | A paleontologist or graduate student in theropod anatomy | Reviews the dossier and skeleton before a version is labeled current |
 
 ## 5. Phases at a glance
@@ -121,8 +122,8 @@ Private because raw scans and some derivatives may not be redistributable, and a
 |---|---|---|---|
 | 0 Setup | Repository, pinned toolchain, conventions, passing smoke test | — | 1 week |
 | 1 Research dossier | *Deinonychus* dossier and decision register v0.1 | 0 | 1–2 weeks |
-| 2 Source data | Asset and license register; acquired files | 0; network access or your downloads | 1–2 weeks, overlaps 1 |
-| 3 Skeleton | Completed skeleton v0.1 (GLB + USDZ) | 1, 2 | 3–6 weeks |
+| 2 Source data | Asset and license register; acquired files | 0; a MorphoSource account | 1–2 weeks, overlaps 1 |
+| 3 Skeleton | Completed skeleton v0.1 (GLB + USDZ) | 1, 2 | 4–10 weeks; the upper end if most elements are sculpted |
 | 4 Simplified restoration | Schematic soft-tissue layer | 3 | 1–2 weeks |
 | 5 Artifact viewer | Viewer v0.1 on claude.ai, tested on your iPhone | 0 (placeholder model), then 3–4 | 2–3 weeks, in parallel |
 | 6 iOS port | TestFlight build with AR | Mac access or macOS CI; Apple Developer Program | 4–8 weeks |
@@ -140,7 +141,8 @@ Out of scope for v0.1: walk animation, juvenile model, egg exhibit, additional t
 2. **Claude Code:** install the pinned toolchain (`bpy==5.3.1`, `usd-core==26.11`, `@gltf-transform/cli@4.5.1`, `three@0.187.0`) and save the install steps as the cloud environment's setup script, so new sessions start ready.
 3. **Claude Code:** run `pipeline/smoke_test.sh` in a fresh session. It must pass before Phase 3.
 4. **Both:** confirm the conventions in [§3](#3-architecture) and freeze manifest schema v1.
-5. **You:** allow `www.morphosource.org` and `api.sketchfab.com` for the cloud environment when Claude Code asks, and create a MorphoSource account. MorphoSource downloads require signing in and accepting a use agreement.
+5. **You:** create a MorphoSource account. Downloads require signing in and accepting a use agreement. (`www.morphosource.org` and `api.sketchfab.com` were allowed for the cloud environment on 17 Dec 2026.)
+6. **You:** send the data requests that Claude Code drafts to the collections holding the key specimens: YPM (including the holotype), AMNH (AMNH 3015) and MOR (MOR 1178). Ask whether CT or surface scans exist, and on what terms they can be used for non-commercial education. Replies take time, so this starts now.
 
 Done when: the repository exists and the smoke test passes in a fresh session.
 
@@ -159,7 +161,14 @@ Done when: you (and the reviewer, if engaged) have reviewed dossier v0.1.
 ### Phase 2: Source data
 
 1. **Search, in order:** MorphoSource; Smithsonian 3D, whose CC0 models are free to reuse ([3d.si.edu](https://3d.si.edu/cc0)); Sketchfab and Fab; then the holding museums: YPM, which holds what Yale describes as the best *Deinonychus* material ([Yale News](https://news.yale.edu/2024/02/16/science-motion-predicting-dinosaurs-stride)), AMNH, MOR, OMNH and MCZ. Repeat for close relatives to fill gaps.
-   - *Status at planning time:* web searches found only commercial or editorial-license *Deinonychus* models (CGTrader, TurboSquid, a paid Sketchfab model) and no institutional scan. Direct database queries were blocked by this environment's network policy.
+   - *Results of the 17 Dec 2026 check (API searches):*
+     - **MorphoSource:** no media or physical objects for *Deinonychus*. Relatives are limited to a *Velociraptor* braincase CT (restricted download) and isolated dromaeosaurid teeth. The search itself works: a control query for *Alligator* returned 101 records.
+     - **Sketchfab:** 53 models matched; none is a documented specimen scan with a usable license.
+       - Closest candidate: a CC BY 4.0 scan of a *Deinonychus* claw cast replica, source specimen not stated ([model](https://sketchfab.com/3d-models/deinonychus-velociraptor-claw-ba0ed7ec94e84af385cca0cb425fe5f1)). Treat it as `sculpted` until the specimen is identified.
+       - View-only models whose creators say they follow published material could be licensed by asking: a skull ([model](https://sketchfab.com/3d-models/deinonychus-skull-df6e1272aa12452fb1c4bf7eaf086f04)) and a restoration figurine ([model](https://sketchfab.com/3d-models/deinonychus-antirrhopus-figurine-jumping-299a29ed181447ebb6e329726f851c4b)).
+       - Most other downloadable "CC BY" items are assets ripped from commercial games. Exclude them whatever their label says.
+     - **Web search:** only marketplace models (CGTrader, TurboSquid) and no Smithsonian or Yale Peabody scan.
+     - **Consequence:** model most elements in Blender from Ostrom's 1969 figures and measurements, corrected by later descriptions (`sculpted`), unless the museum requests from Phase 0 produce data. Astra could also model bones from figures; the same checks apply.
 2. **Record every candidate** in `content/deinonychus/LICENSES.md` and the manifest `assets` list: specimen number, original or cast, mounted or isolated, scan method and resolution, license, use-agreement terms (redistribution, derivatives, required attribution text), retrieval date.
 3. **Rank sources:**
    1. Original *Deinonychus* specimens whose terms allow this use.
@@ -192,7 +201,7 @@ Done when: skeleton v0.1 renders in the viewer, the inventory is fully mapped, a
 
 ### Phase 4: Simplified restoration
 
-1. **Body shell by script** around the posed skeleton: a centerline with per-point radii (Skin modifier) → subdivision → voxel remesh → decimate. Tested here: a 2.78 m test shell came out at 7,514 faces and 159 KB after compression.
+1. **Body shell by script** around the posed skeleton: a centerline with per-point radii (Skin modifier) → subdivision → voxel remesh → decimate. Tested here: a 2.78 m test shell came out at 7,514 faces; the compressed test file containing it was 159 KB.
 2. **Apply the soft-tissue decisions** (DR-07 to DR-10):
    - lips covering the teeth;
    - pennaceous feathers on the forearms, hands and tail;
@@ -225,6 +234,7 @@ Start right after Phase 0 with the smoke-test model, and swap in real content as
 - Use safe-area padding. The Claude iOS app draws pages that set `viewport-fit=cover` under its top bar.
 - **Set budgets empirically.** Claude Code publishes a test page with 100k, 300k and 1M-triangle models. Use the largest one that orbits smoothly on your iPhone.
 - **Publishing:** Claude Code uses the multi-file publish tool. You open the link in the Claude iOS app or Safari, and share it from claude.ai.
+- **Licenses and sharing:** anyone who can open the artifact can fetch its model files. Share it only as widely as every asset's license allows.
 - **Sharing outside your organization:** each file goes through a review after publishing. Whether GLB files pass that review is unverified, so share v0.1 early with one outside person to find out.
 
 **Testing**
@@ -234,7 +244,7 @@ Start right after Phase 0 with the smoke-test model, and swap in real content as
 
 Done when: the v0.1 link works on your iPhone, the feature list is complete, and the credits page lists every asset's license.
 
-### 6.5 Detailed restoration with Astra
+### Phase 5b: Detailed restoration with Astra
 
 After Phase 5, when you are ready.
 
@@ -273,7 +283,7 @@ Choose the option by the end of Phase 5. A Mac shortens every debugging loop. Th
 **Architecture**
 
 - **App and 3D view:** SwiftUI app; the 3D view uses RealityKit `RealityView` (iOS 18+) with a virtual camera and orbit controls.
-- **AR:** an AR mode with world tracking. AR Quick Look (`QLPreviewController`) is a near-zero-code fallback that shows USDZ files in AR ([Apple](https://developer.apple.com/documentation/quicklook/qlpreviewcontroller)).
+- **AR:** an AR mode with world tracking. AR Quick Look (`QLPreviewController`) is a low-code fallback that shows USDZ files in AR ([Apple](https://developer.apple.com/documentation/quicklook/qlpreviewcontroller)).
 - **Data:** the same `manifest.json`, decoded with `Codable`, plus the pipeline's USDZ files. A December 2026 search of Apple's documentation found no native glTF loader for RealityKit, so USDZ stays the iOS format.
 - **Avoid SceneKit:** Apple soft-deprecated it at WWDC25 and recommends RealityKit for new work ([Apple](https://developer.apple.com/videos/play/wwdc2025/288/)).
 - **Content delivery:** bundle content in the app at first. As the library grows, move to Background Assets with Apple-hosted asset packs; On-Demand Resources is deprecated ([WWDC25](https://developer.apple.com/videos/play/wwdc2025/325/), [App Store Connect Help](https://developer.apple.com/help/app-store-connect/reference/on-demand-resources-size-limits/)).
@@ -375,19 +385,19 @@ Checked during planning. Items marked † come from secondary summaries and need
 
 | Risk | Mitigation |
 |---|---|
-| No usable open scans of *Deinonychus* | More `relative` and `sculpted` elements, labeled honestly; data requests to holding museums; version stays below 1.0 until improved |
+| No usable open scans of *Deinonychus* (confirmed at planning time) | Museum data requests from Phase 0; `sculpted` elements labeled honestly; version stays below 1.0 until better data replaces them |
 | A license forbids use in the artifact or app | License check before import; swap the asset; keep raw files private |
 | Scientific error or an outdated choice | Decision register, reviewer sign-off, visible confidence, monthly literature check |
 | WebGL performance or memory limits on iPhone | Empirical budgets, meshopt compression, level of detail, a check on your iPhone every version |
 | No Mac when Phase 6 starts | Choose the build option by the end of Phase 5; CI route as fallback |
-| Astra output unsuitable (topology, scale, unsupported features) | Acceptance checks in [§6.5](#65-detailed-restoration-with-astra); scripted cleanup; simplified layer stays until it passes |
+| Astra output unsuitable (topology, scale, unsupported features) | Acceptance checks in [Phase 5b](#phase-5b-detailed-restoration-with-astra); scripted cleanup; simplified layer stays until it passes |
 | Platform changes (Sketchfab to Fab, SDK minimums, On-Demand Resources removal) | Re-check vendor pages at the start of each phase |
 
 ## 9. Next actions
 
 1. **You:** confirm A1–A4 ([§1](#1-decisions)).
-2. **You:** approve network access to MorphoSource and Sketchfab for the cloud environment, or plan to download data on another device.
-3. **You:** create the private project repository.
+2. **You:** create the private project repository.
+3. **You:** send the museum data requests (Phase 0, step 6); Claude Code drafts them.
 4. **Claude Code:** Phase 0, then the dossier and source search (Phases 1–2) in parallel.
 5. **Claude Code:** the artifact viewer scaffold with the smoke-test model, so you can test on your iPhone in week 1.
 
@@ -404,4 +414,5 @@ Run on 17 December 2026 in this Claude Code cloud session (Linux, Python 3.13, N
 | `@gltf-transform/cli@4.5.1`, meshopt + WebP, node-preserving flags | 704 KB → 159 KB; element node names intact |
 | Script-built body shell (Skin → Subdivision → voxel Remesh → Decimate) | 2.78 m long, 7,514 faces |
 | `three@0.187.0` with `GLTFLoader` + `MeshoptDecoder` in headless Chromium | Loads, WebGL2, no console errors |
-| Not tested | iPhone Safari and Claude app rendering; RealityKit; AR; MorphoSource and Sketchfab queries (blocked) |
+| MorphoSource and Sketchfab API searches for *Deinonychus* and relatives | Done; results in [Phase 2](#phase-2-source-data) |
+| Not tested | iPhone Safari and Claude app rendering; RealityKit; AR |
